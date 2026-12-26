@@ -59,7 +59,7 @@ window.LESSONS = [
     ],
     phrases: [
       { nl: "Het is me gelijk.", fr: "Ça m'est égal.", alt: ["Dat is me gelijk."] },
-      { nl: "Dat klopt.", fr: "C'est exact.", alt: ["Het klopt.", "Dit klopt."] },
+      { nl: "Dat klopt.", fr: "C'est exact.", alt: ["Het klopt.", "Dit klopt.", "Dat is juist.", "Het is juist.", "Dit is juist."] },
       { nl: "Daar ben ik het mee eens.", fr: "Je suis d'accord avec ça.", alt: ["Ik ben het daarmee eens.", "Ik ben het ermee eens.", "Daar ga ik mee akkoord.", "Ik ga daarmee akkoord.", "Daarmee ga ik akkoord.", "Ik ga ermee akkoord.", "Daar ben ik mee akkoord.", "Ik ben daarmee akkoord.", "Ik ben ermee akkoord."] },
       { nl: "Daar ga ik niet mee akkoord.", fr: "Je ne suis pas d'accord avec ça.", alt: ["Ik ga daar niet mee akkoord.", "Ik ga er niet mee akkoord.", "Daar ben ik het niet mee eens.", "Ik ben het daar niet mee eens.", "Ik ben het er niet mee eens.", "Daar ben ik niet mee akkoord.", "Ik ben daar niet mee akkoord.", "Ik ben er niet mee akkoord."] },
       { nl: "Wat vind jij daarvan?", fr: "Qu'est-ce que tu en penses ?", alt: ["Wat vind je daarvan?"] },
