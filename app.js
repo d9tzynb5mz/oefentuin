@@ -2508,7 +2508,7 @@ const PETITS_MOTS = new Set(`vroeger|toen|terwijl|laat|vroeg|eerst|daarna|uitein
   |rechtstreeks|ongeveer|ooit|zeker|plots|helaas|eigenlijk|daarom|dus|toch|nochtans|trouwens|bovendien|ondanks|hoewel|zodat|zelfs|ten slotte|jammer genoeg
   |spijtig genoeg|daardoor|waardoor|volgens|gewoon|vooral|zelden|pas|tegelijk|zelfs als`.split("|").map(x => x.trim()));
 // Sens trop proches, que la traduction seule ne montre pas (sterven = mourir, overlijden = décéder). Relue par le relecteur flamand le 26 décembre.
-const PROCHES = ["sterven|overlijden", "vechten|strijden tegen|aanpakken", "ongeveer|min of meer", "dus|daarom|daardoor|waardoor|zodat", "ten slotte|uiteindelijk",
+const PROCHES = ["sterven|overlijden|uitsterven", "vechten|strijden tegen|aanpakken", "ongeveer|min of meer", "dus|daarom|daardoor|waardoor|zodat", "ten slotte|uiteindelijk",
   "bovendien|trouwens", "trouwens|eigenlijk", "nat|kletsnat", "weerbericht|weersvoorspelling", "hitte|hittegolf", "regering|overheid|macht",
   "werknemer|bediende|medewerker", "werknemer|arbeider", "breken|vernielen|vernietigen", "pleister|verband", "boos|slechtgezind", "lukken|geraken",
   "raken|geraken|terechtkomen", "schrikken|bang zijn voor", "trouwdag|trouwfeest|huwelijk", "vlot|gemakkelijk", "rust|pauze", "klimmen|stijgen|instappen",
@@ -4434,7 +4434,7 @@ if (isSite) {
 // d'écran de fin, pas de fenêtre ouverte (Moeke, fête, voix…), rien en cours de frappe ni de rangement, et rien touché
 // depuis le retour. Sinon on attend le prochain retour. La progression (localStorage) n'est pas touchée.
 // Les cas : outils/test-app.html, scénario « Mise à jour automatique ».
-const MAJ = { version: "269f01ef7a25", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
+const MAJ = { version: "a218b219c8df", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
 const MAJ_KEY = "oef-maj";   // la dernière version tentée : si le site sert encore l'ancienne, pas de boucle de rechargements
 function majCalm() {
   if (document.hidden || MAJ.touched || tuinSort || inSession || $app.querySelector(".sess-top, .qcard.done, .kx-run")) return false;   // exercice ou écran de fin

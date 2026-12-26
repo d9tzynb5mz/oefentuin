@@ -95,22 +95,22 @@ window.LESSONS.push(
       { nl: "uitvinden", fr: "inventer", ex: "Wie heeft de fiets uitgevonden?" }
     ],
     phrases: [
-      { nl: "Dat hangt ervan af.", fr: "Ça dépend." },
+      { nl: "Dat hangt ervan af.", fr: "Ça dépend.", alt: ["Het hangt ervan af."] },
       { nl: "Ik ga daarmee akkoord.", fr: "Je suis d'accord avec ça.", alt: ["Daar ben ik het mee eens.", "Ik ben het daarmee eens.", "Ik ben het ermee eens.", "Daar ga ik mee akkoord.", "Daarmee ga ik akkoord.", "Ik ga ermee akkoord.", "Daar ben ik mee akkoord.", "Ik ben daarmee akkoord.", "Ik ben ermee akkoord."] },
       { nl: "Ik ben het er niet mee eens.", fr: "Je ne suis pas d'accord.", alt: ["Daar ben ik het niet mee eens.", "Ik ben het daar niet mee eens.", "Ik ga niet akkoord.", "Ik ben niet akkoord.", "Daar ga ik niet mee akkoord.", "Ik ga daar niet mee akkoord.", "Ik ga er niet mee akkoord.", "Daar ben ik niet mee akkoord.", "Ik ben daar niet mee akkoord.", "Ik ben er niet mee akkoord.", "Ik ben het niet met jou eens.", "Ik ben het niet met je eens.", "Ik ben het niet eens met jou."] },
       { nl: "Je hebt gelijk.", fr: "Tu as raison.", alt: ["Jij hebt gelijk."] },
-      { nl: "In het algemeen vind ik dat een goed idee.", fr: "En général, je trouve que c'est une bonne idée.", alt: ["Dat vind ik in het algemeen een goed idee.", "In het algemeen vind ik dat het een goed idee is."] },
+      { nl: "In het algemeen vind ik dat een goed idee.", fr: "En général, je trouve que c'est une bonne idée.", alt: ["Dat vind ik in het algemeen een goed idee.", "In het algemeen vind ik dat het een goed idee is.", "In het algemeen vind ik het een goed idee.", "In het algemeen vind ik dat dat een goed idee is.", "In het algemeen vind ik dit een goed idee.", "In het algemeen vind ik dat dit een goed idee is."] },
       { nl: "De huurprijzen zijn veel te hoog.", fr: "Les loyers sont beaucoup trop élevés.", alt: ["De huren zijn veel te hoog."] },
       { nl: "We zien mensen betogen.", fr: "On voit des gens manifester." },
       { nl: "De mens moet de natuur beschermen.", fr: "L'homme doit protéger la nature." },
-      { nl: "Volgens mij is dat niet juist.", fr: "À mon avis, ce n'est pas correct." },
+      { nl: "Volgens mij is dat niet juist.", fr: "À mon avis, ce n'est pas correct.", alt: ["Volgens mij is het niet juist.", "Volgens mij is dit niet juist."] },
       { nl: "Ik ben ervoor.", fr: "Je suis pour." },
       { nl: "Ik ben ertegen.", fr: "Je suis contre." },
       { nl: "Er is nog hoop.", fr: "Il y a encore de l'espoir." },
-      { nl: "Dat komt door de staking.", fr: "C'est à cause de la grève." },
+      { nl: "Dat komt door de staking.", fr: "C'est à cause de la grève.", alt: ["Het komt door de staking.", "Dit komt door de staking."] },
       { nl: "Het leven wordt elk jaar duurder.", fr: "La vie devient plus chère chaque année.", alt: ["Elk jaar wordt het leven duurder."] },
       { nl: "Mijn voorkeur gaat naar de trein.", fr: "Je préfère le train.", alt: ["Ik verkies de trein.", "Ik heb een voorkeur voor de trein."] },
-      { nl: "Dat is verleden tijd.", fr: "C'est du passé." }
+      { nl: "Dat is verleden tijd.", fr: "C'est du passé.", alt: ["Het is verleden tijd.", "Dit is verleden tijd."] }
     ],
     trous: [
       { phrase: "Dat hangt ___ af.", reponse: "ervan", alt: ["daarvan"], indice: "er + van", explication: "afhangen van + une chose → ervan : Dat hangt ervan af." },
@@ -318,7 +318,7 @@ window.LESSONS.push(
       { nl: "Hij ziet er triest uit.", fr: "Il a l'air triste." },
       { nl: "Het giet!", fr: "Il pleut à verse !" },
       { nl: "Deze jas houdt me lekker warm.", fr: "Ce manteau me tient bien chaud." },
-      { nl: "Het was de warmste zomer ooit.", fr: "C'était l'été le plus chaud jamais connu." },
+      { nl: "Het was de warmste zomer ooit.", fr: "C'était l'été le plus chaud jamais connu.", alt: ["Dat was de warmste zomer ooit.", "Dit was de warmste zomer ooit."] },
       { nl: "Zo warm is het nog nooit geweest.", fr: "Il n'a jamais fait aussi chaud.", alt: ["Het is nog nooit zo warm geweest."] },
       { nl: "Hij was iets lekkers aan het eten.", fr: "Il était en train de manger quelque chose de bon." }
     ],
@@ -411,19 +411,19 @@ window.LESSONS.push(
       { nl: "Hij doet alsof hij slaapt.", fr: "Il fait semblant de dormir." },
       { nl: "Steek de straat veilig over.", fr: "Traverse la rue prudemment.", alt: ["Steek de straat voorzichtig over."] },
       { nl: "Sorry dat ik stoor.", fr: "Désolé de te déranger.", alt: ["Sorry dat ik je stoor."] },
-      { nl: "Het is gelukt!", fr: "Ça a marché ! J'ai réussi !" },
-      { nl: "Dat lukt me niet.", fr: "Je n'y arrive pas.", alt: ["Het lukt me niet."] },
-      { nl: "Dat is niet nodig.", fr: "Ce n'est pas nécessaire." },
-      { nl: "Daar heb ik geen tijd voor.", fr: "Je n'ai pas le temps pour ça.", alt: ["Ik heb daar geen tijd voor."] },
-      { nl: "Daar heb ik geen last van.", fr: "Ça ne me gêne pas.", alt: ["Ik heb daar geen last van."] },
+      { nl: "Het is gelukt!", fr: "Ça a marché ! J'ai réussi !", alt: ["Dat is gelukt!", "Het is me gelukt!", "Dat is me gelukt!"] },
+      { nl: "Dat lukt me niet.", fr: "Je n'y arrive pas.", alt: ["Het lukt me niet.", "Dit lukt me niet."] },
+      { nl: "Dat is niet nodig.", fr: "Ce n'est pas nécessaire.", alt: ["Het is niet nodig.", "Dit is niet nodig."] },
+      { nl: "Daar heb ik geen tijd voor.", fr: "Je n'ai pas le temps pour ça.", alt: ["Ik heb daar geen tijd voor.", "Ik heb er geen tijd voor.", "Daarvoor heb ik geen tijd.", "Ik heb daarvoor geen tijd.", "Hier heb ik geen tijd voor.", "Ik heb hier geen tijd voor."] },
+      { nl: "Daar heb ik geen last van.", fr: "Ça ne me gêne pas.", alt: ["Ik heb daar geen last van.", "Ik heb er geen last van.", "Daarvan heb ik geen last.", "Ik heb daarvan geen last.", "Hier heb ik geen last van.", "Ik heb hier geen last van."] },
       { nl: "Het gaat beter met mijn moeder.", fr: "Ma mère va mieux." },
-      { nl: "Het was anders dan verwacht.", fr: "C'était différent de ce qu'on attendait." },
+      { nl: "Het was anders dan verwacht.", fr: "C'était différent de ce qu'on attendait.", alt: ["Dat was anders dan verwacht.", "Dit was anders dan verwacht."] },
       { nl: "Ik heb geluk gehad.", fr: "J'ai eu de la chance." },
       { nl: "Raad eens wie ik gezien heb!", fr: "Devine qui j'ai vu !", alt: ["Raad eens wie ik heb gezien!"] },
       { nl: "We gaan volgende maand op reis.", fr: "Nous partons en voyage le mois prochain." },
       { nl: "Kom gerust binnen!", fr: "Entre donc ! / Entrez, je vous en prie !" },
       { nl: "Kleed je warm aan, het vriest!", fr: "Habille-toi chaudement, il gèle !" },
-      { nl: "Pas op, het is heet!", fr: "Attention, c'est brûlant !" },
+      { nl: "Pas op, het is heet!", fr: "Attention, c'est brûlant !", alt: ["Pas op, dat is heet!", "Pas op, dit is heet!"] },
       { nl: "Ik ben wel eens zenuwachtig voor een examen.", fr: "Il m'arrive d'être nerveux avant un examen.", alt: ["Ik ben soms zenuwachtig voor een examen."] },
       { nl: "We gierden van het lachen.", fr: "On était morts de rire." }
     ],
@@ -488,12 +488,12 @@ window.LESSONS.push(
       { nl: "Ik ga langs de dokter.", fr: "Je passe chez le médecin." },
       { nl: "Ik heb koorts en keelpijn.", fr: "J'ai de la fièvre et mal à la gorge." },
       { nl: "Ik heb pijn aan mijn nek.", fr: "J'ai mal à la nuque.", alt: ["Ik heb nekpijn."] },
-      { nl: "Kan ik dat zonder voorschrift kopen?", fr: "Est-ce que je peux acheter ça sans ordonnance ?" },
+      { nl: "Kan ik dat zonder voorschrift kopen?", fr: "Est-ce que je peux acheter ça sans ordonnance ?", alt: ["Kan ik dit zonder voorschrift kopen?", "Kan ik het zonder voorschrift kopen?"] },
       { nl: "Ik heb pijn onderaan mijn rug.", fr: "J'ai mal dans le bas du dos." },
       { nl: "Is er een apotheek in de buurt?", fr: "Y a-t-il une pharmacie près d'ici ?" },
       { nl: "Spuit twee keer op de pijnlijke plek.", fr: "Vaporise deux fois sur l'endroit douloureux.", cours: "2026-12-10" },
       { nl: "Lees eerst de bijsluiter.", fr: "Lis d'abord la notice.", cours: "2026-12-10" },
-      { nl: "Geneesmiddelen en medicijnen: dat is hetzelfde.", fr: "Geneesmiddelen et medicijnen : c'est la même chose.", cours: "2026-12-10" }
+      { nl: "Geneesmiddelen en medicijnen: dat is hetzelfde.", fr: "Geneesmiddelen et medicijnen : c'est la même chose.", alt: ["Geneesmiddelen en medicijnen: het is hetzelfde."], cours: "2026-12-10" }
     ],
     trous: [
       { phrase: "Hij is ziek: hij ___ over.", reponse: "geeft", indice: "overgeven · présent", explication: "overgeven est séparable : hij geeft over." },
@@ -539,7 +539,7 @@ window.LESSONS.push(
       { nl: "België heeft met 2-1 van Nederland gewonnen.", fr: "La Belgique a battu les Pays-Bas 2 à 1.", alt: ["België heeft Nederland met 2-1 verslagen."] },
       { nl: "Hij heeft het wereldrecord gebroken.", fr: "Il a battu le record du monde." },
       { nl: "We mogen zeker niet verliezen.", fr: "Surtout, nous ne devons pas perdre." },
-      { nl: "Hij is de beste speler ter wereld.", fr: "C'est le meilleur joueur au monde.", alt: ["Hij is de beste speler van de wereld."] },
+      { nl: "Hij is de beste speler ter wereld.", fr: "C'est le meilleur joueur au monde.", alt: ["Hij is de beste speler van de wereld.", "Dat is de beste speler ter wereld.", "Dit is de beste speler ter wereld.", "Dat is de beste speler van de wereld.", "Dit is de beste speler van de wereld.", "Het is de beste speler ter wereld.", "Het is de beste speler van de wereld."] },
       { nl: "Mag ik even pauze nemen?", fr: "Je peux faire une petite pause ?", alt: ["Mag ik even een pauze nemen?"] }
     ]
   },
@@ -903,13 +903,13 @@ window.LESSONS.push(
     chapitre: "een mooi huis · groter dan · het grootst · iets lekkers",
     phrases: [
       { nl: "Antwerpen is groter dan Gent.", fr: "Anvers est plus grand que Gand." },
-      { nl: "Dit is het beste restaurant van de stad.", fr: "C'est le meilleur restaurant de la ville.", alt: ["Dat is het beste restaurant van de stad."] },
+      { nl: "Dit is het beste restaurant van de stad.", fr: "C'est le meilleur restaurant de la ville.", alt: ["Dat is het beste restaurant van de stad.", "Het is het beste restaurant van de stad.", "Dit restaurant is het beste van de stad.", "Dat restaurant is het beste van de stad."] },
       { nl: "Ik drink liever thee dan koffie.", fr: "Je préfère le thé au café.", alt: ["Ik heb liever thee dan koffie."] },
       { nl: "Mijn zus is even groot als ik.", fr: "Ma sœur est aussi grande que moi.", alt: ["Mijn zus is zo groot als ik."] },
       { nl: "Heb je iets lekkers gekocht?", fr: "Tu as acheté quelque chose de bon ?", alt: ["Heb jij iets lekkers gekocht?"] },
       { nl: "Er is niets nieuws.", fr: "Il n'y a rien de neuf." },
       { nl: "We wonen in een klein huis met een grote tuin.", fr: "Nous habitons une petite maison avec un grand jardin." },
-      { nl: "Dit zijn de grappigste foto's van het jaar.", fr: "Ce sont les photos les plus drôles de l'année.", alt: ["Dat zijn de grappigste foto's van het jaar."] },
+      { nl: "Dit zijn de grappigste foto's van het jaar.", fr: "Ce sont les photos les plus drôles de l'année.", alt: ["Dat zijn de grappigste foto's van het jaar.", "Het zijn de grappigste foto's van het jaar.", "Deze foto's zijn de grappigste van het jaar.", "Die foto's zijn de grappigste van het jaar."] },
       { nl: "Ze won een gouden medaille.", fr: "Elle a gagné une médaille d'or.", alt: ["Ze heeft een gouden medaille gewonnen.", "Zij won een gouden medaille.", "Zij heeft een gouden medaille gewonnen."] },
       { nl: "Kom zo snel mogelijk!", fr: "Viens le plus vite possible !" },
       { nl: "Zonder actie krijgen we nog grotere problemen.", fr: "Sans action, nous aurons des problèmes encore plus grands.", alt: ["We krijgen zonder actie nog grotere problemen.", "We krijgen nog grotere problemen zonder actie."] }
@@ -1260,7 +1260,7 @@ window.LESSONS.push(
       { nl: "Toen ik klein was, woonde ik bij mijn grootouders.", fr: "Quand j'étais petit, j'habitais chez mes grands-parents.", alt: ["Ik woonde bij mijn grootouders toen ik klein was."] },
       { nl: "Ik ben van het station naar huis gewandeld.", fr: "J'ai marché de la gare jusqu'à la maison.", alt: ["Ik ben van het station naar huis gestapt."] },
       { nl: "Ik heb twee uur in het park gewandeld.", fr: "Je me suis promené deux heures dans le parc.", alt: ["Ik heb twee uur gewandeld in het park."] },
-      { nl: "Ik heb me overslapen. Dat kan gebeuren!", fr: "Je ne me suis pas réveillé à temps. — Ça peut arriver !" },
+      { nl: "Ik heb me overslapen. Dat kan gebeuren!", fr: "Je ne me suis pas réveillé à temps. — Ça peut arriver !", alt: ["Ik heb me overslapen. Het kan gebeuren!", "Ik heb me overslapen. Dit kan gebeuren!"] },
       { nl: "Deze tekst gaat over een vrouw die altijd te laat komt.", fr: "Ce texte parle d'une femme qui arrive toujours en retard." }
     ],
     trous: [
