@@ -465,7 +465,7 @@ window.LESSONS = [
       { nl: "angst", fr: "la peur, l'angoisse", article: "de", ex: "Sommige berichten op internet veroorzaken angst." },
       { nl: "lijden aan", fr: "souffrir de (une maladie)", ex: "Hij lijdt aan een allergie." },
       { nl: "kloppen", fr: "être exact (une information)", ex: "Klopt die informatie wel?" },
-      { nl: "slapengaan", fr: "le coucher (voor het slapengaan : avant d'aller dormir)", article: "het", ex: "Neem één eetlepel voor het slapengaan." },
+      { nl: "slapengaan", fr: "le coucher (aller dormir) · voor het slapengaan : avant d'aller dormir", article: "het", ex: "Neem één eetlepel voor het slapengaan." },
       { nl: "volwassene", fr: "l'adulte", article: "de", ex: "Deze neusspray is alleen voor volwassenen." },
       { nl: "jongeren", fr: "les jeunes", article: "de", ex: "Veel jongeren zoeken informatie op sociale media." },
       { nl: "huisarts", fr: "le médecin généraliste", article: "de", ex: "Ik maak een afspraak bij de huisarts." },

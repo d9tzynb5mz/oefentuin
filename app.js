@@ -182,13 +182,18 @@ function levelOf(xp) {
   return { lvl, into: xp - floor, need };
 }
 
+// De côté (idée du 26 décembre) : une question jamais ratée, juste deux fois à des jours différents, ne revient que deux mois plus tard,
+// puis une fois par an : les places vont à ce qui en a besoin. Ratée un jour (examen de Moeke, cartes…), elle rentre dans le rythme normal.
+const AWAY = [60, 365];
 function grade(it, result) {
   const first = !state.srs[it.key];
   const s = state.srs[it.key] || { box: 0, lapses: 0 };
-  // Tout a déjà été vu en cours : réussie dès la première fois, elle est connue et revient dans 3 jours
-  if (result === true) s.box = first ? 2 : Math.min(s.box + 1, INTERVALS.length - 1);
+  const spaced = !first && (s.last || 0) < startOfToday();
+  // Tout a déjà été vu en cours : réussie dès la première fois, elle est connue et revient dans 7 jours
+  if (result === true) s.box = first ? 3 : Math.min(s.box + 1, INTERVALS.length - 1);
   else if (result === false) { s.box = Math.max(0, s.box - 2); s.lapses = (s.lapses || 0) + 1; }
-  s.due = startOfToday() + Math.max(1, INTERVALS[s.box]) * DAY;   // ratée : reprise dans la séance, puis demain (pas dans la séance d'après)
+  const away = result === true && spaced && !s.lapses && s.box >= MASTERED;
+  s.due = startOfToday() + (away ? AWAY[s.box > MASTERED ? 1 : 0] : Math.max(1, INTERVALS[s.box])) * DAY;   // ratée : reprise dans la séance, puis demain (pas dans la séance d'après)
   s.last = Date.now();
   state.srs[it.key] = s;
   if (first) state.newLog[dayKey()] = newToday() + 1;
@@ -880,9 +885,9 @@ const VAKANTIES = [
 ];
 // Jeudis fériés en dehors des congés
 const FEESTDAGEN = { "2027-11-11": ["Wapenstilstand", "Armistice"], "2028-05-25": ["Hemelvaart", "Ascension"] };
-// Les examens de la classe (annoncés par Christine), un jeudi de cours. lesson : la série « Réviser ».
+// Les examens de la classe (annoncés par Christine), un jeudi de cours. lesson : la série « Réviser » ; chap : les leçons au programme.
 // Le compte à rebours s'affiche dans les KX_DAYS jours avant, jusqu'à la fin du cours le jour même.
-const EXAMENS = [{ day: "2027-01-21", fr: "l'examen écrit", wat: "lire, écouter, écrire · chapitres 1 à 3", lesson: "gram-examen" }];
+const EXAMENS = [{ day: "2027-01-21", fr: "l'examen écrit", wat: "lire, écouter, écrire · chapitres 1 à 3", lesson: "gram-examen", chap: /^(zg22-h[1-3](?!\d)|gram-examen$)/ }];
 const KX_DAYS = 60, KX_N = 15;
 const PEN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 7l3 3M4 20h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 function klasExamen(t = nu()) {
@@ -2371,10 +2376,11 @@ addEventListener("popstate", e => {
 try { if (!armed()) history.replaceState({ oef: "base" }, "", location.href); } catch {}
 
 // ═════════════════════════ Séances ═════════════════════════
-// Questions jamais posées (tout a déjà été vu en cours) : chaque leçon cochée à tour de rôle, en alternant les types
+// Questions jamais posées (tout a déjà été vu en cours) : chaque leçon cochée à tour de rôle, en alternant les types.
+// Leçons et types dans un ordre au hasard : sinon chaque séance reprenait les mots des mêmes premières leçons.
 function newQueue(pool) {
-  const perLesson = LESSONS.filter(l => state.selected.includes(l.id)).map(l => {
-    const groups = ["vocab", "phrase", "trou", "qcm", "verbe"].map(k => shuffle(pool.filter(it => it.lesson === l && it.kind === k && isNew(it))));
+  const perLesson = shuffle(LESSONS.filter(l => state.selected.includes(l.id))).map(l => {
+    const groups = shuffle(["vocab", "phrase", "trou", "qcm", "verbe"]).map(k => shuffle(pool.filter(it => it.lesson === l && it.kind === k && isNew(it))));
     const out = [];
     while (groups.some(g => g.length)) for (const g of groups) if (g.length) out.push(g.shift());
     return out;
@@ -2384,15 +2390,41 @@ function newQueue(pool) {
   return out;
 }
 // Une séance : 20 questions, ou jusqu'à 40 s'il en faut plus pour arroser tout le rebord.
-// Environ la moitié jamais posées (plus s'il y a peu à revoir), le reste à revoir, en commençant par le moins connu.
+// La moitié jamais posées (plus s'il y a peu à revoir), l'autre moitié à revoir, dont une moitié d'anciennes erreurs (26 décembre, notes/idees.md § 65).
 const SESSION_MIN = 20, SESSION_MAX = 40;
 function dailyPlan() {
   const pool = items(), L = life(), h = todayH();
   const left = Math.max(0, (h.goal || state.goal) * L.alive.length - h.total);
   const size = Math.max(SESSION_MIN, Math.min(SESSION_MAX, left));
-  const dueAll = pool.filter(isDue).sort((a, b) => srsOf(a).box - srsOf(b).box || srsOf(a).due - srsOf(b).due), freshAll = newQueue(pool);
+  return { pool, ...mixOf(pool, size) };
+}
+// Le mélange d'une série de « size » questions : due (à revoir) et fresh (jamais posées).
+// Pendant le compte à rebours d'un examen de la classe, 7 nouvelles sur 10 viennent de ses chapitres (tant qu'il en reste) ;
+// après l'examen, le tirage redevient normal tout seul.
+const KX_PART = .7;
+function mixOf(pool, size) {
+  const dueAll = pool.filter(isDue), freshAll = newQueue(pool);
   const nf = Math.min(freshAll.length, Math.max(Math.ceil(size / 2), size - dueAll.length));
-  return { pool, due: dueAll.slice(0, size - nf), fresh: freshAll.slice(0, nf) };
+  const K = klasExamen(), ex = K ? freshAll.filter(it => K.chap.test(it.lesson.id)) : [], rest = K ? freshAll.filter(it => !K.chap.test(it.lesson.id)) : freshAll;
+  const nx = Math.min(ex.length, Math.max(Math.round(nf * KX_PART), nf - rest.length));
+  const fresh = K ? shuffle([...ex.slice(0, nx), ...rest.slice(0, nf - nx)]) : rest.slice(0, nf);
+  return { due: pickDue(dueAll, size - nf), fresh };
+}
+// Les n à revoir : la moitié pour ce qui a déjà été raté (3 places sur 5 aux ratées récentes, qui reviennent vite ; le reste aux plus
+// anciennes, sinon elles n'avancent plus), l'autre moitié pour le reste. Dans chaque groupe, d'abord ce qui attend depuis le plus longtemps.
+function pickDue(due, n) {
+  const box = it => srsOf(it).box, at = it => srsOf(it).due, oldest = a => shuffle(a).sort((x, y) => at(x) - at(y));
+  const failed = due.filter(it => srsOf(it).lapses || box(it) <= 1), rest = due.filter(it => !failed.includes(it));
+  const room = Math.max(Math.ceil(n / 2), n - rest.length);
+  const recent = shuffle(failed.filter(it => box(it) <= 1)).sort((x, y) => at(y) - at(x)).slice(0, Math.ceil(room * .6));
+  const errs = [...recent, ...oldest(failed.filter(it => !recent.includes(it)))].slice(0, room);
+  return [...errs, ...oldest(rest).slice(0, n - errs.length)];
+}
+// Une série dans un lieu : le même mélange ; s'il manque des questions, on complète avec celles qui reviennent le plus tôt
+function placeMix(pool, size) {
+  const { due, fresh } = mixOf(pool, size), left = size - due.length - fresh.length;
+  const early = left > 0 ? shuffle(pool.filter(it => !isNew(it) && !isDue(it))).sort((a, b) => srsOf(a).due - srsOf(b).due).slice(0, left) : [];
+  return { due: [...due, ...early], fresh };
 }
 // Les questions jamais posées et celles à revoir, en alternance (plus de cartes de présentation : tout a été vu en cours)
 function buildQueue(fresh, others) {
@@ -2459,16 +2491,52 @@ function startExam() {
   state.exams[todayKey()] = 0; save("profil");
   runSession(picked.map(it => ({ it })), items(), null, "watertoren", { exam: true });
 }
-// Série de 10 questions dans un lieu, en priorité sur ce que tu connais le moins
+// Série de 10 questions dans un lieu
 function practice(placeId, source = placeId) {
   const sel = poolFor[source]();
-  const picked = shuffle(sel).sort((a, b) => (srsOf(a)?.box ?? -1) - (srsOf(b)?.box ?? -1)).slice(0, 10);
-  if (!picked.length) return;
-  const queue = buildQueue(shuffle(picked.filter(isNew)), shuffle(picked.filter(it => !isNew(it))));
+  // Les points faibles : les moins connus d'abord. Ailleurs : le mélange de la séance du jour.
+  const { due, fresh } = source === "weak" ? { due: shuffle(sel).sort((a, b) => srsOf(a).box - srsOf(b).box).slice(0, 10), fresh: [] } : placeMix(sel, 10);
+  if (!due.length && !fresh.length) return;
+  const queue = buildQueue(fresh, shuffle(due));
   runSession(queue, items(), () => practice(placeId, source), placeId);
 }
 
 // ═════════════════════════ Questions ═════════════════════════
+// Les mauvaises réponses des questions de vocabulaire (26 décembre) : des mots de même nature, si possible de la même leçon,
+// pour que la bonne ne se devine pas à sa forme ; et jamais un mot qui veut dire (presque) la même chose, sinon deux choix seraient justes.
+const PETITS_MOTS = new Set(`vroeger|toen|terwijl|laat|vroeg|eerst|daarna|uiteindelijk|enkele|de meeste|niemand|iedereen|min of meer|in het algemeen|gemiddeld
+  |rechtstreeks|ongeveer|ooit|zeker|plots|helaas|eigenlijk|daarom|dus|toch|nochtans|trouwens|bovendien|ondanks|hoewel|zodat|zelfs|ten slotte|jammer genoeg
+  |spijtig genoeg|daardoor|waardoor|volgens|gewoon|vooral|zelden|pas|tegelijk|zelfs als`.split("|").map(x => x.trim()));
+// Sens trop proches, que la traduction seule ne montre pas (sterven = mourir, overlijden = décéder). Relue par le relecteur flamand le 26 décembre.
+const PROCHES = ["sterven|overlijden", "vechten|strijden tegen|aanpakken", "ongeveer|min of meer", "dus|daarom|daardoor|waardoor|zodat", "ten slotte|uiteindelijk",
+  "bovendien|trouwens", "trouwens|eigenlijk", "nat|kletsnat", "weerbericht|weersvoorspelling", "hitte|hittegolf", "regering|overheid|macht",
+  "werknemer|bediende|medewerker", "werknemer|arbeider", "breken|vernielen|vernietigen", "pleister|verband", "boos|slechtgezind", "lukken|geraken",
+  "raken|geraken|terechtkomen", "schrikken|bang zijn voor", "trouwdag|trouwfeest|huwelijk", "vlot|gemakkelijk", "rust|pauze", "klimmen|stijgen|instappen",
+  "terugkomen|thuiskomen", "zelfs als|hoewel", "grappig|gek|vreemd", "arts|huisarts", "toen|daarna", "toen|vroeger|ooit", "toen|terwijl", "nieuws|journaal",
+  "herstellen|genezen", "kosten|prijs", "betogen|protesteren", "pijnlijk|vervelend", "juist|gepast", "zeker|vooral", "mening|advies"].map(x => x.split("|"));
+const natureOf = it => {
+  if (it.article) return "nom";
+  const fr = frQ(it.fr).replace(/^ne pas /, "").replace(/^(se |s['’])(en )?/, "");
+  return /n( |$)/.test(it.nl) && /^\S*(er|ir|re)( |,|$)/.test(fr) ? "verbe" : PETITS_MOTS.has(it.nl) ? "petit mot" : "adjectif";
+};
+const sensesOf = it => frQ(it.fr).replace(/\([^)]*\)/g, "").split(/[;,]/)
+  .map(x => norm(x.trim().replace(/^ne pas /, "").replace(/^(le ou la |les |le |la |l['’]|des |une |un |se |s['’])/i, ""))).filter(Boolean);
+function sameSense(x, y) {
+  if (norm(x.nl) === norm(y.nl) || PROCHES.some(g => g.includes(x.nl) && g.includes(y.nl))) return true;
+  const b = sensesOf(y);
+  return sensesOf(x).some(p => b.some(q => p === q || p.startsWith(q + " ") || q.startsWith(p + " ")));
+}
+function wrongOnes(it, others, n = 3) {
+  const kin = natureOf(it), same = shuffle(others.filter(v => natureOf(v) === kin)), near = same.filter(v => v.lesson.id === it.lesson.id);
+  const zich = v => /^zich /.test(v.nl), out = [];
+  // « se cacher » : un deuxième verbe avec « zich », sinon « zich » donne la réponse
+  for (const v of [...(zich(it) ? same.filter(zich).slice(0, 1) : []), ...(near.length >= 8 ? near : []), ...same, ...shuffle(others)]) {
+    if (out.length === n) break;
+    if (![it, ...out].some(x => sameSense(x, v))) out.push(v);
+  }
+  return out;
+}
+
 let oralLeft = 5;   // questions à voix haute encore possibles dans cette séance
 // À l'examen (exam), pas de choix entre plusieurs mots : on écrit la réponse
 function makeQuestion(it, pool, exam = false) {
@@ -2481,17 +2549,18 @@ function makeQuestion(it, pool, exam = false) {
   }
   if (it.kind === "vocab") {
     const others = pool.filter(i => i.kind === "vocab" && i.key !== it.key);
-    if (exam || box >= 2 || others.length < 3)
+    const wrong = exam || box >= 2 ? [] : wrongOnes(it, others);
+    if (wrong.length < 3)
       return { type: "write", it, label: "Traduis en néerlandais" + (it.article ? " (avec de / het)" : ""), prompt: esc(frQ(it.fr)),
         answers: [withArt(it)], partial: it.article ? [it.nl] : [], show: withNote(withArt(it), it), say: it.nl };
     const r = Math.random();
     if (it.article && r < 0.3)
       return { type: "choice", it, label: "De ou het ?", prompt: esc(it.nl), sayFirst: true, say: it.nl, options: ["de", "het"], answer: it.article, show: withArt(it) };
     if (r < 0.65) {
-      const opts = shuffle([frQ(it.fr), ...shuffle(others.filter(v => frQ(v.fr) !== frQ(it.fr))).slice(0, 3).map(v => frQ(v.fr))]);
+      const opts = shuffle([it, ...wrong].map(v => frQ(v.fr)));
       return { type: "choice", it, label: "Que veut dire…", prompt: esc(withArt(it)), sayFirst: true, say: it.nl, options: opts, answer: frQ(it.fr), show: `${withArt(it)} = ${it.fr}` };
     }
-    const opts = shuffle([withArt(it), ...shuffle(others.filter(v => v.nl !== it.nl)).slice(0, 3).map(withArt)]);
+    const opts = shuffle([it, ...wrong].map(withArt));
     return { type: "choice", it, label: "Comment dit-on…", prompt: esc(frQ(it.fr)), options: opts, answer: withArt(it), show: withNote(withArt(it), it), say: it.nl };
   }
   if (it.kind === "phrase") {
@@ -2745,30 +2814,63 @@ function showReminder(it, top, onNext) {
   keyHandler = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNext(); } else if (e.key === "Escape") document.getElementById("quit")?.click(); };
 }
 
-// ── Où est l'erreur : ta réponse et la bonne, lettre par lettre ──
+// ── Où est l'erreur : ta réponse et la bonne, mot par mot, puis lettre par lettre dans les mots qui se ressemblent ──
 // Les majuscules, les accents et la ponctuation ne comptent pas (comme pour la correction).
 const PUNCT = /[.,!?;:¿¡"'’«»()]/;
 const plainCh = c => c.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-function diffMarks(given, right) {
-  const a = [...given.trim().replace(/\s+/g, " ")], b = [...right], n = a.length, m = b.length;
-  const eq = (x, y) => plainCh(x) === plainCh(y);
+const flag = (w, bad) => [...w].map(c => [c, PUNCT.test(c) ? 0 : bad]);
+// Deux morceaux de texte → deux listes [lettre, 1 si elle est en trop ou manquante]
+function lettersDiff(x, y) {
+  const a = [...x], b = [...y], n = a.length, m = b.length;
+  const eq = (c, d) => plainCh(c) === plainCh(d);
   const T = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i][j] = eq(a[i], b[j]) ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
   const you = [], fix = [];
   let i = 0, j = 0;
   while (i < n || j < m) {
     if (i < n && j < m && eq(a[i], b[j])) { you.push([a[i++], 0]); fix.push([b[j++], 0]); }
-    else if (j < m && (i >= n || T[i][j + 1] >= T[i + 1][j])) { const c = b[j++]; fix.push([c, PUNCT.test(c) ? 0 : 1]); }
-    else { const c = a[i++]; you.push([c, PUNCT.test(c) ? 0 : 1]); }
+    else if (j < m && (i >= n || T[i][j + 1] >= T[i + 1][j])) fix.push(...flag(b[j++], 1));
+    else you.push(...flag(a[i++], 1));
   }
-  // Les lettres en trop (barrées) et celles qui manquent (surlignées), regroupées
-  const html = (arr, tag) => {
-    let out = "", run = "";
-    const flush = () => { if (run) out += `<${tag}>${esc(run)}</${tag}>`; run = ""; };
-    for (const [c, bad] of arr) { if (bad) run += c; else { flush(); out += esc(c); } }
-    flush(); return out;
-  };
-  return [html(you, "del"), html(fix, "mark")];
+  return [you, fix];
+}
+// Les lettres en trop (barrées) et celles qui manquent (surlignées), regroupées
+const diffHTML = (arr, tag) => {
+  let out = "", run = "";
+  const flush = () => { if (run) out += `<${tag}>${esc(run)}</${tag}>`; run = ""; };
+  for (const [c, bad] of arr) { if (bad) run += c; else { flush(); out += esc(c); } }
+  flush(); return out;
+};
+// strict (dictée) : « wij » n'y vaut pas « we ». part = la part de la bonne réponse qu'on retrouve dans la tienne (0 à 1)
+function diffMarks(given, right, strict = false) {
+  const x = given.trim().replace(/\s+/g, " "), a = x.split(" "), b = right.split(" "), n = a.length, m = b.length;
+  const same = strict ? norm : canon, A = a.map(same), B = b.map(same), size = B.reduce((t, w) => t + w.length, 0) || 1;
+  // Une espace oubliée ou en trop, une seule faute de frappe : lettre par lettre sur toute la réponse
+  if (n !== m && lev(norm(x), norm(right)) <= 2) { const [y, f] = lettersDiff(x, right); return { you: diffHTML(y, "del"), fix: diffHTML(f, "mark"), part: 1 }; }
+  // Deux mots vont ensemble s'ils ont au moins 60 % de lettres en commun ; on garde le plus de mots possible, dans l'ordre
+  const near = A.map(p => B.map(q => { const l = Math.max(p.length, q.length), r = l ? 1 - lev(p, q) / l : 1; return r >= .6 ? r * q.length + .01 : 0; }));
+  const T = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i][j] = Math.max(T[i + 1][j], T[i][j + 1], near[i][j] ? near[i][j] + T[i + 1][j + 1] : 0);
+  const you = [], fix = [];
+  const add = (to, w) => { if (to.length) to.push([" ", to[to.length - 1][1] && w[0]?.[1] ? 1 : 0]); to.push(...w); };
+  let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && near[i][j] && T[i][j] === near[i][j] + T[i + 1][j + 1]) {
+      const [y, f] = A[i] === B[j] ? [flag(a[i], 0), flag(b[j], 0)] : lettersDiff(a[i], b[j]);
+      add(you, y); add(fix, f); i++; j++;
+    } else if (j < m && (i >= n || T[i][j + 1] >= T[i + 1][j])) add(fix, flag(b[j++], 1));
+    else add(you, flag(a[i++], 1));
+  }
+  return { you: diffHTML(you, "del"), fix: diffHTML(fix, "mark"), part: T[0][0] / size };
+}
+// Ta réponse comparée à la forme acceptée la plus proche. Si elle en est loin (moins de 60 %), à la forme de la leçon ;
+// et si on n'y retrouve presque rien (moins de 40 %), on ne barre rien : on montre juste la bonne réponse (idée du 26 décembre).
+function correction(q, given) {
+  const g = norm(given), main = q.main || q.answers[0], strict = !!q.listen;
+  let target = q.answers.reduce((x, y) => lev(norm(y), g) < lev(norm(x), g) ? y : x), d = diffMarks(given, target, strict);
+  if (target !== main && d.part < .6) { target = main; d = diffMarks(given, main, strict); }
+  const far = d.part < .4;
+  return { target, far, you: far ? esc(given.trim()) : d.you, fix: far ? esc(target) : d.fix };
 }
 
 function showQuestion(q, top, onAnswer, onNext, redo) {
@@ -2788,17 +2890,19 @@ function showQuestion(q, top, onAnswer, onNext, redo) {
     const head = result === true ? ["Goed zo!", ICON.ok] : result === "almost" ? [msg, ICON.almost] : ["Pas tout à fait…", ICON.ko];
     const sounded = sfx(result === true ? "ok" : examSfx ? "examKo" : result === "almost" ? "almost" : "ko", sfxRun);
     fb.className = `fb show ${cls}`;
-    // Réponse écrite fausse ou presque : on montre ta réponse et la correction, lettres en trop barrées, lettres manquantes surlignées
-    let ans = esc(q.show), diff = "";
+    // Réponse écrite fausse ou presque : on montre ta réponse et la correction, ce qui est en trop barré, ce qui manque surligné.
+    // Une seule phrase juste à l'écran ; deux seulement si tu étais proche d'une autre forme acceptée (« On peut aussi dire : » la leçon).
+    let ans = esc(q.show), diff = "", other = false;
     if (q.type === "write" && given.trim() && result !== true) {
-      const g = norm(given), target = q.answers.reduce((x, y) => lev(norm(y), g) < lev(norm(x), g) ? y : x);
-      const [you, fix] = diffMarks(given, target), same = norm(target) === norm(q.show);
-      diff = `<div class="fb-diff"><p><small>Ta réponse</small><span>${you}</span></p>${same ? "" : `<p><small>Correction</small><span>${fix}</span></p>`}</div>`;
-      if (same) ans = fix;
+      const { target, you, fix } = correction(q, given), phrase = q.it?.kind === "phrase";
+      const one = q.show.startsWith(target) || (phrase && sameForm(target) === sameForm(q.main || q.answers[0]));
+      if (one) ans = fix + esc(q.show.startsWith(target) ? q.show.slice(target.length) : "");
+      other = !one && phrase;
+      diff = `<div class="fb-diff"><p><small>Ta réponse</small><span>${you}</span></p>${one ? "" : `<p><small>Correction</small><span>${fix}</span></p>`}</div>`;
     }
     // Juste, mais écrit autrement que la forme de la leçon (une forme « alt », un autre ordre) : on le dit, sinon on se demande
     // si sa phrase était juste (idée du 18 décembre). Pas pour we / wij, me / mij… ni je / jij, ze / zij : c'est la même phrase.
-    const also = result === true && q.main && given.trim() && sameForm(given) !== sameForm(q.main);
+    const also = other || (result === true && q.main && given.trim() && sameForm(given) !== sameForm(q.main));
     fb.innerHTML = `<div class="fb-head">${head[1]}${esc(head[0])}</div>${diff}${also ? `<div class="fb-also">${frNb("On peut aussi dire :")}</div>` : ""}
       <div class="fb-ans">${ans} ${q.say ? speakBtn(q.say) : ""}</div>
       ${q.explication ? `<div class="fb-expl">${esc(q.explication)}</div>` : ""}
@@ -3735,17 +3839,19 @@ const countsLine = pool => {
   return `<p class="counts"><b>${d}</b> à revoir · <b>${nw}</b> jamais vus · <b>${m}</b> maîtrisés sur ${pool.length}</p>`;
 };
 const mark = it => isMastered(it) ? `<span class="mark-ok" title="Maîtrisé">✓</span>` : isWeak(it) ? `<span class="mark-weak" title="Point faible">!</span>` : "";
+// Tous les mots (De markt) ou toutes les expressions (Het café), repliés par leçon ; une recherche ouvre les leçons où elle trouve quelque chose.
+// Les lignes ne se dessinent qu'à l'ouverture d'une leçon.
+const lexRow = v => `<div class="lx-row">${speakBtn(v.nl)}<div><b>${v.article ? `<span class="art-${v.article}">${v.article}</span> ` : ""}${esc(v.nl)}</b><span>${frNb(v.fr)}</span></div>${mark(v)}</div>`;
 function lexicon(el, kinds, query) {
-  const nf = norm(query || "");
-  el.innerHTML = LESSONS.filter(l => state.selected.includes(l.id)).map(l => {
-    const its = items([l.id]).filter(it => kinds.includes(it.kind) &&
-      (!nf || norm(it.kind === "verbe" ? verbLine(it) + " " + it.fr : it.nl + " " + it.fr).includes(nf)));
-    if (!its.length) return "";
-    const rows = its.map(v => v.kind === "verbe"
-      ? `<tr><td><b>${esc(v.inf)}</b> ${speakBtn(v.inf)}</td><td>${esc(v.sg.join("/"))} – ${esc(v.pl.join("/"))}</td><td>${esc(ppLine(v))}</td><td>${esc(v.fr)}</td><td>${mark(v)}</td></tr>`
-      : `<tr><td>${v.article ? `<span class="art-${v.article}">${v.article}</span> ` : ""}${esc(v.nl)} ${speakBtn(v.nl)}</td><td>${esc(v.fr)}</td><td>${mark(v)}</td></tr>`).join("");
-    return `<h3>${esc(l.titre)}</h3><div class="scroll"><table>${rows}</table></div>`;
+  const nf = norm(query || ""), what = n => kinds.includes("phrase") ? `expression${n > 1 ? "s" : ""}` : `mot${n > 1 ? "s" : ""}`;
+  const found = LESSONS.filter(l => state.selected.includes(l.id))
+    .map(l => [l, items([l.id]).filter(it => kinds.includes(it.kind) && (!nf || norm(withArt(it) + " " + it.fr).includes(nf)))]).filter(([, its]) => its.length);
+  el.innerHTML = found.map(([l, its], i) => {
+    const m = its.filter(isMastered).length, n = its.length;
+    return `<details class="lx" data-i="${i}"${nf ? " open" : ""}><summary><span><b>${esc(l.titre)}</b><small>${n} ${what(n)}${nf ? ` trouvé${what(n)[0] === "e" ? "e" : ""}${n > 1 ? "s" : ""}` : ` · ${m} maîtrisé${what(n)[0] === "e" ? "e" : ""}${m > 1 ? "s" : ""}`}</small></span></summary>
+      <div class="lx-rows">${nf ? its.map(lexRow).join("") : ""}</div></details>`;
   }).join("") || `<p class="muted">Aucun résultat.</p>`;
+  el.querySelectorAll("details.lx").forEach(d => d.ontoggle = () => { const box = d.querySelector(".lx-rows"); if (d.open && !box.firstChild) box.innerHTML = found[+d.dataset.i][1].map(lexRow).join(""); });
 }
 function practicePanel(id, pool, label, intro) {
   return `<section class="panel">${intro ? `<p style="margin-top:0">${intro}</p>` : ""}${countsLine(pool)}
@@ -3754,7 +3860,7 @@ function practicePanel(id, pool, label, intro) {
 }
 function lexPanel(title, kinds) {
   return `<section class="panel lex"><h2 class="sec">${title}</h2>
-    <input type="search" id="q" placeholder="Rechercher en néerlandais ou en français…" aria-label="Rechercher"><div id="list"></div></section>`;
+    <input type="search" id="q" placeholder="Néerlandais ou français…" aria-label="Rechercher en néerlandais ou en français"><div id="list"></div></section>`;
 }
 function bindLex(kinds) {
   const list = document.getElementById("list");
@@ -3974,16 +4080,20 @@ function bindVerbs() {
     const nf = norm(q.value);
     const vs = all.filter(v => (!verbFilter || (verbFilter === "z" ? v.aux !== "h" : !isMastered(v)))
       && (!nf || norm([v.inf, ...v.sg, ...v.pl, v.pp, v.fr].join(" ")).includes(nf)));
-    let letter = "";
-    list.innerHTML = vs.map(v => {
-      const l = v.inf[0].toUpperCase(), head = !nf && l !== letter ? `<h3 class="vletter">${(letter = l)}</h3>` : "";
+    const row = v => {
       const aux = noPP(v) ? "" : auxWord(v.aux).replace(/\bis\b/, `<span class="art-de">is</span>`);
-      return `${head}<div class="vrow">
+      return `<div class="vrow">
         <div class="v-inf"><b>${esc(v.inf)}</b>${speakBtn(verbSay(v))}<span class="v-fr">${esc(v.fr)}</span>${mark(v)}</div>
         <div class="v-f"><small>OVT</small>${esc(v.sg.join(" / "))} – ${esc(v.pl.join(" / "))}</div>
         <div class="v-f"><small>VTT</small>${noPP(v) ? `<span class="muted">pas de participe</span>` : `${aux} ${esc(v.pp)}`}</div>
       </div>`;
-    }).join("") || `<p class="muted">Aucun verbe trouvé.</p>`;
+    };
+    // Repliés par première lettre ; une recherche montre directement les verbes trouvés
+    const letters = [...new Set(vs.map(v => v.inf[0].toUpperCase()))];
+    list.innerHTML = (nf ? vs.map(row).join("") : letters.map(l => {
+      const its = vs.filter(v => v.inf[0].toUpperCase() === l);
+      return `<details class="lx"><summary><span><b>${l}</b><small>${its.length > 1 ? `${esc(its[0].inf)} … ${esc(its[its.length - 1].inf)} · ${its.length} verbes` : esc(its[0].inf)}</small></span></summary><div class="lx-rows">${its.map(row).join("")}</div></details>`;
+    }).join("")) || `<p class="muted">Aucun verbe trouvé.</p>`;
     $app.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.f === verbFilter));
   };
   q.oninput = draw;
@@ -4013,7 +4123,7 @@ function sporthal() {
 function cards() {
   inSession = true;
   const pool = poolFor.park();
-  const deck = shuffle(pool).sort((a, b) => (srsOf(a)?.box ?? -1) - (srsOf(b)?.box ?? -1)).slice(0, 20);
+  const { due, fresh } = placeMix(pool, 20), deck = shuffle([...due, ...fresh]);
   if (!deck.length) { inSession = false; return; }
   let i = 0, ok = 0, combo = 0, best = 0, xpGained = 0;
   const mistakes = [], leaves = [], before = life();
@@ -4324,7 +4434,7 @@ if (isSite) {
 // d'écran de fin, pas de fenêtre ouverte (Moeke, fête, voix…), rien en cours de frappe ni de rangement, et rien touché
 // depuis le retour. Sinon on attend le prochain retour. La progression (localStorage) n'est pas touchée.
 // Les cas : outils/test-app.html, scénario « Mise à jour automatique ».
-const MAJ = { version: "8574a791f4ac", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
+const MAJ = { version: "269f01ef7a25", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
 const MAJ_KEY = "oef-maj";   // la dernière version tentée : si le site sert encore l'ancienne, pas de boucle de rechargements
 function majCalm() {
   if (document.hidden || MAJ.touched || tuinSort || inSession || $app.querySelector(".sess-top, .qcard.done, .kx-run")) return false;   // exercice ou écran de fin
@@ -4506,5 +4616,5 @@ function initDiag() {
 }
 if (QS.has("diag")) initDiag();
 
-if (QS.has("test")) window.__oef = { MAJ, MAJ_KEY, majCheck, majCalm, set tuinSort(v) { tuinSort = v; }, check,canon, klasExamen, kxPlan, kxNext, sxNext, TEKSTEN, SCHRIJVEN, get kxRun() { return kxRun; }, get kxPage() { return kxPage; }, lesInfo, showQuestion, orderAnswers, examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
+if (QS.has("test")) window.__oef = { grade, natureOf, sameSense, wrongOnes, correction, mixOf, pickDue, placeMix, poolFor, MAJ, MAJ_KEY, majCheck, majCalm, set tuinSort(v) { tuinSort = v; }, check,canon, klasExamen, kxPlan, kxNext, sxNext, TEKSTEN, SCHRIJVEN, get kxRun() { return kxRun; }, get kxPage() { return kxPage; }, lesInfo, showQuestion, orderAnswers, examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
 }

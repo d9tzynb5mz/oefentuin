@@ -515,7 +515,20 @@ details.fiche[open] summary { margin-bottom: 10px; color: var(--accent); }
 table { width: 100%; border-collapse: collapse; }
 td, th { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 th { font-size: 13px; color: var(--muted); }
-.lex h3 { margin: 18px 0 6px; font-size: 17px; }
+/* Les listes repliées : par leçon (De markt, Het café), par première lettre (Het station) */
+.lex #list, .vlist { margin-top: 12px; }
+details.lx { border-top: 1px solid var(--line); }
+details.lx > summary { display: flex; align-items: center; min-height: 56px; padding: 8px 2px; }
+details.lx > summary::before { flex: none; width: 24px; height: 24px; margin-right: 12px; }
+details.lx > summary b { display: block; font-size: 16.5px; line-height: 1.3; }
+details.lx > summary small { display: block; color: var(--muted); font-size: 13.5px; font-weight: 600; }
+.lx-rows { padding: 0 0 12px; }
+.lx-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 7px 2px; border-bottom: 1px solid var(--line); }
+.lx-row:last-child { border-bottom: 0; }
+.lx-row .speak { margin: 0; }
+.lx-row b { display: block; font-size: 17px; line-height: 1.3; }
+.lx-row div > span { display: block; color: var(--muted); font-size: 15px; line-height: 1.35; }
+.lx-row b > span { display: inline; }
 .art-de { color: var(--de); font-weight: 800; }
 .art-het { color: var(--het); font-weight: 800; }
 .scroll { overflow-x: auto; }
@@ -530,7 +543,6 @@ th { font-size: 13px; color: var(--muted); }
 .seg button { border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 14px; min-height: 38px; color: var(--muted); }
 .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .verbs-hint { margin: 2px 0 8px; color: var(--muted); font-size: 13.5px; }
-.vletter { margin: 16px 0 2px; font-size: 15px; color: var(--accent); border-bottom: 2px solid var(--tint); padding-bottom: 2px; }
 .vrow { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--line); }
 .v-inf { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; }
 .v-inf b { font-size: 17px; }
